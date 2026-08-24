@@ -562,6 +562,11 @@ public class IkuaiRouter {
     /**
      * Get NetMapping By wanport
      *
+     * <p>比对 inter_face 时对 null 做空文本归一（v3.5.6 起）：条目的 inter_face 为 null 时
+     * 视作空字符串参与比较，而非直接对 null 调 {@code equals} 抛 NullPointerException。
+     * 这里是精确匹配语义（不是 {@link #parseUsedPorts} 的交集判定），故 null 与传入的
+     * 空字符串相等、与任何真实接口名不相等。</p>
+     *
      * @param wanport Target wanport
      * @return NetMapping Object
      * @throws Exception e
@@ -573,8 +578,10 @@ public class IkuaiRouter {
                 new TypeReference<List<NetMapping>>() {
                 }
         );
+        String targetInterFace = inter_face == null ? "" : inter_face;
         for (NetMapping netMapping : netMappingList) {
-            if (netMapping.getWan_port().equals(wanport) && netMapping.getInter_face().equals(inter_face)) {
+            String mappingInterFace = netMapping.getInter_face() == null ? "" : netMapping.getInter_face();
+            if (netMapping.getWan_port().equals(wanport) && mappingInterFace.equals(targetInterFace)) {
                 return netMapping;
             }
         }
@@ -1503,20 +1510,42 @@ public class IkuaiRouter {
     /**
      * 解析端口映射列表中，匹配指定接口的所有已占用端口
      *
+     * <p><b>inter_face 为空（null 或空白）表示该条目绑定全部外网接口</b>，这是 iKuai 侧的合法配置，
+     * 此时无论查询哪些目标接口都必定冲突，故直接视为匹配、把它的端口全部计入占用。</p>
+     *
+     * <p>修复前的两种错误行为（v3.5.6 起修正）：</p>
+     * <ul>
+     *   <li><b>空白字符串 → 端口被误判为可用</b>。{@code "".split(",")} 返回 {@code [""]}，
+     *       与任何真实接口名都无交集，条目被 {@code continue} 跳过、其占用端口不计入结果，
+     *       上层据此返回一个实际已被占用的端口，造成端口重复配置。且因为不报错而难以发现。</li>
+     *   <li><b>null → NullPointerException</b>。直接对 null 调 {@code split} 会抛异常，
+     *       整个查找端口的调用链崩溃。表现为硬失败而非静默错误，与上一条现场特征完全不同。</li>
+     * </ul>
+     *
+     * <p>虽然本 SDK 自身的建表方法不会写出空 inter_face，但第三方调用者或人工在 iKuai
+     * 面板上直接配置都可能产生，不能假定该字段非空。</p>
+     *
      * @param netMappingList   端口映射规则列表
-     * @param targetInterfaces 目标接口列表（有交集即匹配）
+     * @param targetInterfaces 目标接口列表（有交集即匹配；条目接口为空则无条件匹配）
      * @return 已占用端口集合
      */
     private Set<Integer> parseUsedPorts(List<NetMapping> netMappingList, List<String> targetInterfaces) {
         Set<Integer> usedPorts = new HashSet<>();
         for (NetMapping netMapping : netMappingList) {
-            // 检查接口是否有交集
-            List<String> mappingInterfaces = Arrays.asList(netMapping.getInter_face().split(","));
-            boolean interfaceMatch = false;
-            for (String target : targetInterfaces) {
-                if (mappingInterfaces.contains(target)) {
-                    interfaceMatch = true;
-                    break;
+            String interFace = netMapping.getInter_face();
+            boolean interfaceMatch;
+            if (interFace == null || interFace.isBlank()) {
+                // 空 = 绑定全部外网接口 → 与任何目标接口都冲突
+                interfaceMatch = true;
+            } else {
+                // 检查接口是否有交集
+                List<String> mappingInterfaces = Arrays.asList(interFace.split(","));
+                interfaceMatch = false;
+                for (String target : targetInterfaces) {
+                    if (mappingInterfaces.contains(target)) {
+                        interfaceMatch = true;
+                        break;
+                    }
                 }
             }
             if (!interfaceMatch) {
