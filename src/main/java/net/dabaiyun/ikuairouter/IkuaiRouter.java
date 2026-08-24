@@ -1060,14 +1060,24 @@ public class IkuaiRouter {
     /**
      * Down NetMapping By Interface And Wanport
      *
+     * <p>条目不存在时返回 {@code true}（v3.5.6 起）：原先对
+     * {@link #getNetMappingByInterfaceAndWanPort} 的返回值未判空即取 {@code getId()}，
+     * 查不到条目时抛 NullPointerException。此处与同族的
+     * {@link #delNetMappingByInterfaceAndWanport} 对齐为幂等语义 —— 目标是「让该条目处于
+     * 下线状态」，条目本就不存在即视为目标已达成，不算失败。</p>
+     *
      * @param inter_face Interface
      * @param wanport    Wanport
      * @return Down seccess? throw ErrMsg
      * @throws Exception e
      */
     public boolean downNetMappingByInterfaceAndWanport(String inter_face, String wanport) throws Exception {
+        NetMapping netMapping = this.getNetMappingByInterfaceAndWanPort(inter_face, wanport);
+        if (netMapping == null) {
+            return true;
+        }
         IkuaiResponseBase response = routerAgent.downNetMapping(
-                this.getNetMappingByInterfaceAndWanPort(inter_face, wanport).getId()
+                netMapping.getId()
         );
         return response.isSuccess();
     }
