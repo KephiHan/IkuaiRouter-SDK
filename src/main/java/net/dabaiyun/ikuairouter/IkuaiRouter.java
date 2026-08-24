@@ -979,14 +979,21 @@ public class IkuaiRouter {
     /**
      * Down DHCPStatic By MAC
      *
+     * <p>条目不存在时返回 {@code true}（v3.5.6 起，幂等语义，与 {@link #delDHCPStaticByMac} 一致）：
+     * 原先未判空即取 {@code getId()}，查不到条目时抛 NullPointerException。</p>
+     *
      * @param mac Target MAC
      * @return Add seccess? throw ErrMsg
      * @throws Exception ErrMsg
      */
     public boolean downDHCPStaticByMac(String mac) throws Exception {
+        DHCPStatic dhcpStatic = this.getDHCPStaticByMAC(mac);
+        if (dhcpStatic == null) {
+            return true;
+        }
         IkuaiResponseBase response =
                 routerAgent.downDHCPStatic(
-                        this.getDHCPStaticByMAC(mac).getId()
+                        dhcpStatic.getId()
                 );
         return response.isSuccess();
     }
@@ -994,14 +1001,21 @@ public class IkuaiRouter {
     /**
      * Down DHCPStatic By ipv4
      *
+     * <p>条目不存在时返回 {@code true}（v3.5.6 起，幂等语义，与 {@link #delDHCPStaticByIpAddr} 一致）：
+     * 原先未判空即取 {@code getId()}，查不到条目时抛 NullPointerException。</p>
+     *
      * @param ip_addr Target Ip
      * @return Add seccess? throw ErrMsg
      * @throws Exception ErrMsg
      */
     public boolean downDHCPStaticByIpAddr(String ip_addr) throws Exception {
+        DHCPStatic dhcpStatic = this.getDHCPStaticByIpAddr(ip_addr);
+        if (dhcpStatic == null) {
+            return true;
+        }
         IkuaiResponseBase response =
                 routerAgent.downDHCPStatic(
-                        this.getDHCPStaticByIpAddr(ip_addr).getId()
+                        dhcpStatic.getId()
                 );
         return response.isSuccess();
     }
@@ -1033,14 +1047,21 @@ public class IkuaiRouter {
     /**
      * Down QosLimit by target ip_addr
      *
+     * <p>条目不存在时返回 {@code true}（v3.5.6 起，幂等语义，与 {@link #delQosLimitByIpAddr} 一致）：
+     * 原先未判空即取 {@code getId()}，查不到条目时抛 NullPointerException。</p>
+     *
      * @param ip_addr ip_addr
      * @return Down seccess? throw ErrMsg
      * @throws Exception e
      */
     public boolean downQosLimitByIpAddr(String ip_addr) throws Exception {
+        QosLimit qosLimit = this.getQosLimitByIpAddr(ip_addr);
+        if (qosLimit == null) {
+            return true;
+        }
         IkuaiResponseBase response =
                 routerAgent.downQosLimit(
-                        this.getQosLimitByIpAddr(ip_addr).getId()
+                        qosLimit.getId()
                 );
         return response.isSuccess();
     }
