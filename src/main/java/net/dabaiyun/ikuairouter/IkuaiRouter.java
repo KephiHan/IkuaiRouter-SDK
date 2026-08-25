@@ -230,7 +230,7 @@ public class IkuaiRouter {
     public int findAvailableNetMappingPortRegionBegin(int portbegin, int portend, int protnumeachvps) throws Exception {
         //获取所有端口映射表
         List<NetMapping> netMappingList = this.getNetMappingList();
-        //便利所有可用区间的起始点
+        //遍历所有可用区间的起始点
         for (
                 int newportbegin = portbegin;
                 newportbegin < portend;
@@ -1541,23 +1541,26 @@ public class IkuaiRouter {
     /**
      * 解析端口映射列表中，匹配指定接口的所有已占用端口
      *
-     * <p><b>inter_face 为空（null 或空白）表示该条目绑定全部外网接口</b>，这是 iKuai 侧的合法配置，
-     * 此时无论查询哪些目标接口都必定冲突，故直接视为匹配、把它的端口全部计入占用。</p>
-     *
-     * <p>修复前的两种错误行为（v3.5.6 起修正）：</p>
+     * <p><b>inter_face 表示「绑定全部外网接口」时有三种取值，均需视为与任何目标接口冲突：</b></p>
      * <ul>
-     *   <li><b>空白字符串 → 端口被误判为可用</b>。{@code "".split(",")} 返回 {@code [""]}，
-     *       与任何真实接口名都无交集，条目被 {@code continue} 跳过、其占用端口不计入结果，
-     *       上层据此返回一个实际已被占用的端口，造成端口重复配置。且因为不报错而难以发现。</li>
-     *   <li><b>null → NullPointerException</b>。直接对 null 调 {@code split} 会抛异常，
-     *       整个查找端口的调用链崩溃。表现为硬失败而非静默错误，与上一条现场特征完全不同。</li>
+     *   <li><b>{@code null}</b> —— 第三方调用者或序列化缺失时可能出现，直接对 null 调 split 抛
+     *       NullPointerException，整个查找端口的调用链崩溃。</li>
+     *   <li><b>空串 / 纯空白</b> —— {@code "".split(",")} 返回 {@code [""]}，与任何真实接口名
+     *       都无交集，条目被 {@code continue} 跳过、其占用端口不计入结果，上层据此返回一个
+     *       实际已被占用的端口，造成端口重复配置。因为不报错而难以发现。</li>
+     *   <li><b>{@code "all"}</b> —— iKuai 面板选「任意」时，API 返回的 JSON 里存的是字面
+     *       字符串 {@code "all"}（已实测确认）。原先同样因无交集而被跳过。这是三种取值中
+     *       <b>最常发生的实际场景</b> —— 用户在 iKuai 面板上一选「任意」即触发。</li>
      * </ul>
      *
-     * <p>虽然本 SDK 自身的建表方法不会写出空 inter_face，但第三方调用者或人工在 iKuai
-     * 面板上直接配置都可能产生，不能假定该字段非空。</p>
+     * <p>三种取值语义完全一致：条目绑定了全部外网接口，故无论查询哪些目标接口都必定冲突，
+     * 应直接视为匹配、把它的端口全部计入占用。本方法不做方向性区分，三者一视同仁。</p>
+     *
+     * <p>虽然本 SDK 自身的建表方法不会写出这三种值，但 iKuai 面板可直接配置（选「任意」
+     * 即产生 {@code "all"}），第三方调用者也可能传 null 或空串，不能假定该字段总有具体接口名。</p>
      *
      * @param netMappingList   端口映射规则列表
-     * @param targetInterfaces 目标接口列表（有交集即匹配；条目接口为空则无条件匹配）
+     * @param targetInterfaces 目标接口列表（有交集即匹配；条目接口为「全部」则无条件匹配）
      * @return 已占用端口集合
      */
     private Set<Integer> parseUsedPorts(List<NetMapping> netMappingList, List<String> targetInterfaces) {
@@ -1565,8 +1568,8 @@ public class IkuaiRouter {
         for (NetMapping netMapping : netMappingList) {
             String interFace = netMapping.getInter_face();
             boolean interfaceMatch;
-            if (interFace == null || interFace.isBlank()) {
-                // 空 = 绑定全部外网接口 → 与任何目标接口都冲突
+            if (interFace == null || interFace.isBlank() || "all".equalsIgnoreCase(interFace.trim())) {
+                // null / 空白 / "all" = 绑定全部外网接口 → 与任何目标接口都冲突
                 interfaceMatch = true;
             } else {
                 // 检查接口是否有交集
