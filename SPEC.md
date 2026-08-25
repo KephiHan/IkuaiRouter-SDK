@@ -1,6 +1,6 @@
 # IkuaiRouter-SDK 软件工程规格说明书 (SPEC)
 
-> 版本: 3.5.5 | 语言: Java 11 | 构建: Maven
+> 版本: 3.5.6 | 语言: Java 11 | 构建: Maven
 
 ---
 
@@ -27,7 +27,7 @@
 | 元数据 | 值 |
 |--------|-----|
 | **项目名称** | IkuaiRouter-SDK |
-| **版本** | 3.5.5 |
+| **版本** | 3.5.6 |
 | **GroupId** | net.dabaiyun |
 | **ArtifactId** | IkuaiRouter-SDK |
 | **开发语言** | Java 11 |
@@ -437,6 +437,18 @@ private void parseWanPortInto(Set<Integer> usedPorts, String wanPortSpec)
 
 端口占用解析工具方法，预建 HashSet 供 O(1) 查询。
 
+**`inter_face` 的「绑定全部外网接口」语义（v3.5.6 起，改动前务必理解）**：iKuai 端口映射条目的 `inter_face` 表示绑定的外网出口接口列表（逗号分隔）。当该字段表示「绑定全部外网接口」时有三种取值，`parseUsedPorts` 均视为与任何目标接口都冲突、无条件匹配：
+
+| 取值 | 来源 | 原先行为 |
+|---|---|---|
+| `"all"` | iKuai 面板选「任意」时的实际取值（已实测确认） | 因无交集被跳过 → 端口误判可用 |
+| 空串 / 纯空白 | 理论上的空值 | 同上，因不报错而难发现 |
+| `null` | 第三方调用者 / 序列化缺失 | 对 null 调 split 抛 NPE，调用链崩溃 |
+
+判定式：`interFace == null || interFace.isBlank() || "all".equalsIgnoreCase(interFace.trim())`。
+
+请勿将此处的「无条件匹配」语义与 `getNetMappingByInterfaceAndWanPort` 的「精确匹配」语义混淆 —— 后者对 null 做空文本归一后做 `equals` 比较，null 与传入空串相等、与任何真实接口名不相等。
+
 ### 5.3 高级业务逻辑层 — IkuaiRouter
 
 **文件**: `src/main/java/net/dabaiyun/ikuairouter/IkuaiRouter.java`
@@ -525,6 +537,8 @@ boolean downNetMappingById(int id)
 boolean downNetMappingByInterfaceAndWanport(String inter_face, String wanport)
 boolean downNetMappingByLanIp(String lanip)  // 批量禁用同一内网 IP 的所有规则
 ```
+
+> **幂等语义（v3.5.6 起）**：所有 `down*` 方法在条目不存在时返回 `true`（而非 NPE），与 `del*` 系列对齐 —— 目标是「让该条目处于下线状态」，条目本就不存在即视为目标已达成。此前 `down*` 系列有个别方法未判空，现已全部补齐。
 
 **删除**:
 ```java
