@@ -230,7 +230,7 @@ public class IkuaiRouter {
     public int findAvailableNetMappingPortRegionBegin(int portbegin, int portend, int protnumeachvps) throws Exception {
         //获取所有端口映射表
         List<NetMapping> netMappingList = this.getNetMappingList();
-        //便利所有可用区间的起始点
+        //遍历所有可用区间的起始点
         for (
                 int newportbegin = portbegin;
                 newportbegin < portend;
@@ -562,6 +562,11 @@ public class IkuaiRouter {
     /**
      * Get NetMapping By wanport
      *
+     * <p>比对 inter_face 时对 null 做空文本归一（v3.5.6 起）：条目的 inter_face 为 null 时
+     * 视作空字符串参与比较，而非直接对 null 调 {@code equals} 抛 NullPointerException。
+     * 这里是精确匹配语义（不是 {@link #parseUsedPorts} 的交集判定），故 null 与传入的
+     * 空字符串相等、与任何真实接口名不相等。</p>
+     *
      * @param wanport Target wanport
      * @return NetMapping Object
      * @throws Exception e
@@ -573,8 +578,10 @@ public class IkuaiRouter {
                 new TypeReference<List<NetMapping>>() {
                 }
         );
+        String targetInterFace = inter_face == null ? "" : inter_face;
         for (NetMapping netMapping : netMappingList) {
-            if (netMapping.getWan_port().equals(wanport) && netMapping.getInter_face().equals(inter_face)) {
+            String mappingInterFace = netMapping.getInter_face() == null ? "" : netMapping.getInter_face();
+            if (netMapping.getWan_port().equals(wanport) && mappingInterFace.equals(targetInterFace)) {
                 return netMapping;
             }
         }
@@ -972,14 +979,21 @@ public class IkuaiRouter {
     /**
      * Down DHCPStatic By MAC
      *
+     * <p>条目不存在时返回 {@code true}（v3.5.6 起，幂等语义，与 {@link #delDHCPStaticByMac} 一致）：
+     * 原先未判空即取 {@code getId()}，查不到条目时抛 NullPointerException。</p>
+     *
      * @param mac Target MAC
      * @return Add seccess? throw ErrMsg
      * @throws Exception ErrMsg
      */
     public boolean downDHCPStaticByMac(String mac) throws Exception {
+        DHCPStatic dhcpStatic = this.getDHCPStaticByMAC(mac);
+        if (dhcpStatic == null) {
+            return true;
+        }
         IkuaiResponseBase response =
                 routerAgent.downDHCPStatic(
-                        this.getDHCPStaticByMAC(mac).getId()
+                        dhcpStatic.getId()
                 );
         return response.isSuccess();
     }
@@ -987,14 +1001,21 @@ public class IkuaiRouter {
     /**
      * Down DHCPStatic By ipv4
      *
+     * <p>条目不存在时返回 {@code true}（v3.5.6 起，幂等语义，与 {@link #delDHCPStaticByIpAddr} 一致）：
+     * 原先未判空即取 {@code getId()}，查不到条目时抛 NullPointerException。</p>
+     *
      * @param ip_addr Target Ip
      * @return Add seccess? throw ErrMsg
      * @throws Exception ErrMsg
      */
     public boolean downDHCPStaticByIpAddr(String ip_addr) throws Exception {
+        DHCPStatic dhcpStatic = this.getDHCPStaticByIpAddr(ip_addr);
+        if (dhcpStatic == null) {
+            return true;
+        }
         IkuaiResponseBase response =
                 routerAgent.downDHCPStatic(
-                        this.getDHCPStaticByIpAddr(ip_addr).getId()
+                        dhcpStatic.getId()
                 );
         return response.isSuccess();
     }
@@ -1026,14 +1047,21 @@ public class IkuaiRouter {
     /**
      * Down QosLimit by target ip_addr
      *
+     * <p>条目不存在时返回 {@code true}（v3.5.6 起，幂等语义，与 {@link #delQosLimitByIpAddr} 一致）：
+     * 原先未判空即取 {@code getId()}，查不到条目时抛 NullPointerException。</p>
+     *
      * @param ip_addr ip_addr
      * @return Down seccess? throw ErrMsg
      * @throws Exception e
      */
     public boolean downQosLimitByIpAddr(String ip_addr) throws Exception {
+        QosLimit qosLimit = this.getQosLimitByIpAddr(ip_addr);
+        if (qosLimit == null) {
+            return true;
+        }
         IkuaiResponseBase response =
                 routerAgent.downQosLimit(
-                        this.getQosLimitByIpAddr(ip_addr).getId()
+                        qosLimit.getId()
                 );
         return response.isSuccess();
     }
@@ -1053,14 +1081,24 @@ public class IkuaiRouter {
     /**
      * Down NetMapping By Interface And Wanport
      *
+     * <p>条目不存在时返回 {@code true}（v3.5.6 起）：原先对
+     * {@link #getNetMappingByInterfaceAndWanPort} 的返回值未判空即取 {@code getId()}，
+     * 查不到条目时抛 NullPointerException。此处与同族的
+     * {@link #delNetMappingByInterfaceAndWanport} 对齐为幂等语义 —— 目标是「让该条目处于
+     * 下线状态」，条目本就不存在即视为目标已达成，不算失败。</p>
+     *
      * @param inter_face Interface
      * @param wanport    Wanport
      * @return Down seccess? throw ErrMsg
      * @throws Exception e
      */
     public boolean downNetMappingByInterfaceAndWanport(String inter_face, String wanport) throws Exception {
+        NetMapping netMapping = this.getNetMappingByInterfaceAndWanPort(inter_face, wanport);
+        if (netMapping == null) {
+            return true;
+        }
         IkuaiResponseBase response = routerAgent.downNetMapping(
-                this.getNetMappingByInterfaceAndWanPort(inter_face, wanport).getId()
+                netMapping.getId()
         );
         return response.isSuccess();
     }
@@ -1503,20 +1541,45 @@ public class IkuaiRouter {
     /**
      * 解析端口映射列表中，匹配指定接口的所有已占用端口
      *
+     * <p><b>inter_face 表示「绑定全部外网接口」时有三种取值，均需视为与任何目标接口冲突：</b></p>
+     * <ul>
+     *   <li><b>{@code null}</b> —— 第三方调用者或序列化缺失时可能出现，直接对 null 调 split 抛
+     *       NullPointerException，整个查找端口的调用链崩溃。</li>
+     *   <li><b>空串 / 纯空白</b> —— {@code "".split(",")} 返回 {@code [""]}，与任何真实接口名
+     *       都无交集，条目被 {@code continue} 跳过、其占用端口不计入结果，上层据此返回一个
+     *       实际已被占用的端口，造成端口重复配置。因为不报错而难以发现。</li>
+     *   <li><b>{@code "all"}</b> —— iKuai 面板选「任意」时，API 返回的 JSON 里存的是字面
+     *       字符串 {@code "all"}（已实测确认）。原先同样因无交集而被跳过。这是三种取值中
+     *       <b>最常发生的实际场景</b> —— 用户在 iKuai 面板上一选「任意」即触发。</li>
+     * </ul>
+     *
+     * <p>三种取值语义完全一致：条目绑定了全部外网接口，故无论查询哪些目标接口都必定冲突，
+     * 应直接视为匹配、把它的端口全部计入占用。本方法不做方向性区分，三者一视同仁。</p>
+     *
+     * <p>虽然本 SDK 自身的建表方法不会写出这三种值，但 iKuai 面板可直接配置（选「任意」
+     * 即产生 {@code "all"}），第三方调用者也可能传 null 或空串，不能假定该字段总有具体接口名。</p>
+     *
      * @param netMappingList   端口映射规则列表
-     * @param targetInterfaces 目标接口列表（有交集即匹配）
+     * @param targetInterfaces 目标接口列表（有交集即匹配；条目接口为「全部」则无条件匹配）
      * @return 已占用端口集合
      */
     private Set<Integer> parseUsedPorts(List<NetMapping> netMappingList, List<String> targetInterfaces) {
         Set<Integer> usedPorts = new HashSet<>();
         for (NetMapping netMapping : netMappingList) {
-            // 检查接口是否有交集
-            List<String> mappingInterfaces = Arrays.asList(netMapping.getInter_face().split(","));
-            boolean interfaceMatch = false;
-            for (String target : targetInterfaces) {
-                if (mappingInterfaces.contains(target)) {
-                    interfaceMatch = true;
-                    break;
+            String interFace = netMapping.getInter_face();
+            boolean interfaceMatch;
+            if (interFace == null || interFace.isBlank() || "all".equalsIgnoreCase(interFace.trim())) {
+                // null / 空白 / "all" = 绑定全部外网接口 → 与任何目标接口都冲突
+                interfaceMatch = true;
+            } else {
+                // 检查接口是否有交集
+                List<String> mappingInterfaces = Arrays.asList(interFace.split(","));
+                interfaceMatch = false;
+                for (String target : targetInterfaces) {
+                    if (mappingInterfaces.contains(target)) {
+                        interfaceMatch = true;
+                        break;
+                    }
                 }
             }
             if (!interfaceMatch) {
