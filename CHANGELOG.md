@@ -9,6 +9,20 @@
 
 ---
 
+## [3.5.6] - 2026-08-25
+
+### Fixed
+
+- **`parseUsedPorts` 对 `inter_face` 表示「绑定全部外网接口」的三种取值均正确处理**。iKuai 端口映射条目的 `inter_face` 为空或 `"all"` 时表示绑定全部外网接口，原先 `parseUsedPorts` 未识别该语义，导致条目被跳过、其占用端口不计入结果，上层据此返回一个实际已被占用的端口，造成端口重复配置。三种取值的来源与原先行为各不相同：
+  - **`"all"`**（**最常发生的实际场景**）—— iKuai 面板选「任意」时 API 返回的字面字符串（已实测确认）。原先因 `"all".split(",")` 返回 `["all"]` 与任何真实接口名无交集而被跳过
+  - **空串 / 纯空白** —— `"".split(",")` 返回 `[""]` 同样无交集而被跳过，因不报错而难以发现
+  - **`null`** —— 第三方调用者或序列化缺失时可能出现，原先直接对 null 调 `split` 抛 NullPointerException，整个查找端口的调用链崩溃
+  - 修法：`null || isBlank() || "all".equalsIgnoreCase(trim())` 三者一视同仁，均无条件视为匹配、把该条目的端口全部计入占用。一处修复覆盖四个公开方法（均走 `parseUsedPorts`）：`isWanPortInUse` / `isWanPortInUseMultiInterface` / `findAvailableNetMappingWanPort` / `findAvailableNetMappingWanPortMultiInterface`，后两者又被 `findAndAddNetMapping` / `findAndAddNetMappingMultiInterface` 复用
+- **`getNetMappingByInterfaceAndWanPort` 的 null NPE 加固**：对 `inter_face` 为 null 做空文本归一后比较，不再抛 NullPointerException。此处是精确匹配语义（非交集判定），故 null 与传入空串相等、与任何真实接口名不相等。`downNetMappingByInterfaceAndWanport` 与 `delNetMappingByInterfaceAndWanport` 均委托该方法，一并覆盖
+- **四个 `down*` 方法条目不存在时不再 NPE，与 `del*` 系列对齐为幂等语义**：`downNetMappingByInterfaceAndWanport` / `downDHCPStaticByMac` / `downDHCPStaticByIpAddr` / `downQosLimitByIpAddr` 原先均未对查询结果判空即取 `getId()`，条目不存在时抛 NullPointerException。现改为判空后返回 `true`（目标是「让该条目处于下线状态」，条目本就不存在即视为目标已达成）。此前 `del*` 系列已是此写法，`down*` 系列漏写，本次补齐
+
+---
+
 ## [3.5.5] - 2026-06-19
 
 本版本包含两部分工作：一是对 SDK 进行全面的稳定性、性能与代码质量重构（原 3.5.4.dev.01 ~ dev.06 六个阶段）；二是新增 OpenVPN 与认证计费用户 API 支持。
