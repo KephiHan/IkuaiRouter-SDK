@@ -1,6 +1,6 @@
 # IkuaiRouter-SDK 软件工程规格说明书 (SPEC)
 
-> 版本: 3.5.6 | 语言: Java 11 | 构建: Maven
+> 版本: 3.5.7 | 语言: Java 11 | 构建: Maven
 
 ---
 
@@ -27,7 +27,7 @@
 | 元数据 | 值 |
 |--------|-----|
 | **项目名称** | IkuaiRouter-SDK |
-| **版本** | 3.5.6 |
+| **版本** | 3.5.7 |
 | **GroupId** | net.dabaiyun |
 | **ArtifactId** | IkuaiRouter-SDK |
 | **开发语言** | Java 11 |
@@ -824,10 +824,10 @@ DHCPStatic.EnabledType.NO = "no";
 | `lan_addr` | `String` | 内网 IP |
 | `lan_port` | `String` | 内网端口 |
 | `inter_face` | `String` | 上行接口 |
-| `lan_addr_int` | `long` | 内网 IP 整型表示 |
+| `lan_addr_int` | `long` | 内网 IP 整型表示。**v3.5.7 起 `setLan_addr` 自动换算同步**（标准 IP 大端换算，实测网页提交 `10.1.107.26` → `167865114`），调用方无需手工设置；解析失败保持 0 |
 | `enabled` | `String` | 是否启用 ("yes"/"no") |
 | `comment` | `String` | 备注 |
-| `src_addr` | `String` | 源地址限制（空字符串=不限制，支持逗号分隔多 IP） |
+| `src_addr` | `String` | 源地址限制（空字符串=不限制，支持逗号分隔多 IP）。**字段默认值 `""`，请勿改回 null（v3.5.7）**：null 经 Jackson 序列化为 `"src_addr":null` 后，iKuai 会将其初始化为 `"userdata:"`（用户自定义地址对象引用，名字为空 → 匹配不到任何来源 → **拒绝所有来源IP，端口映射失效**）。iKuai 网页的约定是提交空串，实测其全部条目 src_addr 均为 `""` |
 
 **常量**:
 ```java
