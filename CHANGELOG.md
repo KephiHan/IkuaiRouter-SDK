@@ -9,6 +9,17 @@
 
 ---
 
+## [3.5.7] - 2026-09-25
+
+### Fixed
+
+- **后端创建的端口映射条目「允许的来源IP」出现 `userdata:` 值，导致 iKuai 拒绝所有来源IP、端口映射完全失效**（`NetMapping.src_addr`）。iKuai 的约定是「无来源限制 = 提交空字符串」（iKuai 网页编辑条目实测提交 `"src_addr":""`，其 dnat show 返回的全部条目 src_addr 也均为空串）。SDK 调用方从不设置 `src_addr`，字段为 null，Jackson 默认序列化让 add/edit 请求携带 `"src_addr":null`；iKuai 服务端对 null 走了未测试路径，将其初始化为 `"userdata:"` —— 用户自定义地址对象引用语法，名字为空即引用一个不存在的空对象，匹配不到任何来源IP
+  - 修法：`src_addr` 字段默认值改为 `""`，与网页行为完全一致。一处修复覆盖 `addNetMapping` / `editNetMapping` / `findAndAddNetMapping`（单/多接口）全部写入路径，调用方零改动；反序列化时服务器返回值照常覆盖，不受影响
+- **`lan_addr_int` 提交 0 而非真实换算值**（同类隐患一并修）：iKuai 网页总是提交真实换算值（实测 `lan_addr=10.1.107.26` → `lan_addr_int=167865114`，标准 IP 大端换算），而 SDK 调用方历来只设置 `lan_addr` 字符串、`lan_addr_int` 保持默认 0 提交。iKuai 目前容忍 0，但格式不一致随时可能变成下一个 `src_addr`
+  - 修法：`setLan_addr` 内自动经 `IpAddrUtil.parseIpFromStringToLong` 同步计算。解析失败（非纯IP/null）宽容降级保持 0，不改变 setter 不抛受检异常的契约；反序列化路径不受影响（`setLan_addr_int` 再以服务器原始值覆盖）
+
+---
+
 ## [3.5.6] - 2026-08-25
 
 ### Fixed
