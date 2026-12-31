@@ -1,7 +1,10 @@
 package net.dabaiyun.ikuairouter.Entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class DHCPServer {
 
     private String domain;
@@ -33,6 +36,44 @@ public class DHCPServer {
     private String enabled;
     private String dns1;
     private String gateway;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer delay;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String exclude_pool;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String phy_ifnames;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String opt15;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String opt28;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String opt121;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer opt_type15;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer opt_type28;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer opt_type43;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer opt_type60;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer opt_type66;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer opt_type67;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer opt_type80;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer opt_type119;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer opt_type121;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer opt_type125;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer opt_type128;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer opt_type138;
+
     public void setDomain(String domain) {
         this.domain = domain;
     }
@@ -213,6 +254,150 @@ public class DHCPServer {
     }
     public String getGateway() {
         return gateway;
+    }
+
+    public void setDelay(Integer delay) {
+        this.delay = delay;
+    }
+
+    public Integer getDelay() {
+        return delay;
+    }
+
+    public void setExclude_pool(String exclude_pool) {
+        this.exclude_pool = exclude_pool;
+    }
+
+    public String getExclude_pool() {
+        return exclude_pool;
+    }
+
+    public void setPhy_ifnames(String phy_ifnames) {
+        this.phy_ifnames = phy_ifnames;
+    }
+
+    public String getPhy_ifnames() {
+        return phy_ifnames;
+    }
+
+    public void setOpt15(String opt15) {
+        this.opt15 = opt15;
+    }
+
+    public String getOpt15() {
+        return opt15;
+    }
+
+    public void setOpt28(String opt28) {
+        this.opt28 = opt28;
+    }
+
+    public String getOpt28() {
+        return opt28;
+    }
+
+    public void setOpt121(String opt121) {
+        this.opt121 = opt121;
+    }
+
+    public String getOpt121() {
+        return opt121;
+    }
+
+    public void setOpt_type15(Integer opt_type15) {
+        this.opt_type15 = opt_type15;
+    }
+
+    public Integer getOpt_type15() {
+        return opt_type15;
+    }
+
+    public void setOpt_type28(Integer opt_type28) {
+        this.opt_type28 = opt_type28;
+    }
+
+    public Integer getOpt_type28() {
+        return opt_type28;
+    }
+
+    public void setOpt_type43(Integer opt_type43) {
+        this.opt_type43 = opt_type43;
+    }
+
+    public Integer getOpt_type43() {
+        return opt_type43;
+    }
+
+    public void setOpt_type60(Integer opt_type60) {
+        this.opt_type60 = opt_type60;
+    }
+
+    public Integer getOpt_type60() {
+        return opt_type60;
+    }
+
+    public void setOpt_type66(Integer opt_type66) {
+        this.opt_type66 = opt_type66;
+    }
+
+    public Integer getOpt_type66() {
+        return opt_type66;
+    }
+
+    public void setOpt_type67(Integer opt_type67) {
+        this.opt_type67 = opt_type67;
+    }
+
+    public Integer getOpt_type67() {
+        return opt_type67;
+    }
+
+    public void setOpt_type80(Integer opt_type80) {
+        this.opt_type80 = opt_type80;
+    }
+
+    public Integer getOpt_type80() {
+        return opt_type80;
+    }
+
+    public void setOpt_type119(Integer opt_type119) {
+        this.opt_type119 = opt_type119;
+    }
+
+    public Integer getOpt_type119() {
+        return opt_type119;
+    }
+
+    public void setOpt_type121(Integer opt_type121) {
+        this.opt_type121 = opt_type121;
+    }
+
+    public Integer getOpt_type121() {
+        return opt_type121;
+    }
+
+    public void setOpt_type125(Integer opt_type125) {
+        this.opt_type125 = opt_type125;
+    }
+
+    public Integer getOpt_type125() {
+        return opt_type125;
+    }
+
+    public void setOpt_type128(Integer opt_type128) {
+        this.opt_type128 = opt_type128;
+    }
+
+    public Integer getOpt_type128() {
+        return opt_type128;
+    }
+
+    public void setOpt_type138(Integer opt_type138) {
+        this.opt_type138 = opt_type138;
+    }
+
+    public Integer getOpt_type138() {
+        return opt_type138;
     }
 
     @Override

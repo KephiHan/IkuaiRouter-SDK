@@ -3,6 +3,7 @@
  */
 package net.dabaiyun.ikuairouter.Entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
@@ -11,6 +12,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * @author bejson.com (i@bejson.com)
  * @website http://www.bejson.com/java2pojo/
  */
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class DHCPHost {
 
     private int id;

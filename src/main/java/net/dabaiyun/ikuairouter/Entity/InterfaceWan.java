@@ -1,9 +1,12 @@
 package net.dabaiyun.ikuairouter.Entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.List;
 
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class InterfaceWan {
 
     private int id;
@@ -28,6 +31,23 @@ public class InterfaceWan {
     private int updatetime;
     private int check_res;
     private String errmsg;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer bandmode;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String ccid;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String imei;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String isnr;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String isp;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String pcid;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String power;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String qnw;
 
     public InterfaceWan() {
     }
@@ -204,6 +224,70 @@ public class InterfaceWan {
 
     public String getErrmsg() {
         return errmsg;
+    }
+
+    public void setBandmode(Integer bandmode) {
+        this.bandmode = bandmode;
+    }
+
+    public Integer getBandmode() {
+        return bandmode;
+    }
+
+    public void setCcid(String ccid) {
+        this.ccid = ccid;
+    }
+
+    public String getCcid() {
+        return ccid;
+    }
+
+    public void setImei(String imei) {
+        this.imei = imei;
+    }
+
+    public String getImei() {
+        return imei;
+    }
+
+    public void setIsnr(String isnr) {
+        this.isnr = isnr;
+    }
+
+    public String getIsnr() {
+        return isnr;
+    }
+
+    public void setIsp(String isp) {
+        this.isp = isp;
+    }
+
+    public String getIsp() {
+        return isp;
+    }
+
+    public void setPcid(String pcid) {
+        this.pcid = pcid;
+    }
+
+    public String getPcid() {
+        return pcid;
+    }
+
+    public void setPower(String power) {
+        this.power = power;
+    }
+
+    public String getPower() {
+        return power;
+    }
+
+    public void setQnw(String qnw) {
+        this.qnw = qnw;
+    }
+
+    public String getQnw() {
+        return qnw;
     }
 
     @Override

@@ -1,6 +1,6 @@
 # IkuaiRouter-SDK 软件工程规格说明书 (SPEC)
 
-> 版本: 3.5.7 | 语言: Java 11 | 构建: Maven
+> 版本: 3.5.8 | 语言: Java 11 | 构建: Maven
 
 ---
 
@@ -27,7 +27,7 @@
 | 元数据 | 值 |
 |--------|-----|
 | **项目名称** | IkuaiRouter-SDK |
-| **版本** | 3.5.7 |
+| **版本** | 3.5.8 |
 | **GroupId** | net.dabaiyun |
 | **ArtifactId** | IkuaiRouter-SDK |
 | **开发语言** | Java 11 |
@@ -428,7 +428,9 @@ private String executeAction(ActionType actionType, FuncName funcName, Object pa
 private <T> T parseData(ResponseShow response, String dataKey, TypeReference<T> type) throws Exception
 ```
 
-统一 JSON 反序列化入口，内置 null 检查。所有 getter 方法通过此方法解析响应数据。
+列表等响应由 parseData 读取指定的数据节点。缺少必需节点时仍抛出 IkuaiRouterException。3.5.8 起，Entity 包中的响应实体及 sysstat 嵌套实体均在类上声明 `@JsonIgnoreProperties(ignoreUnknown = true)`，不更改全局 ObjectMapper 或放宽请求对象校验。未知属性被跳过，已知属性仍按其声明类型解析。
+
+新增数值字段使用 Integer 区分 0 与缺失。3.5.8 新增的 26 个属性仅在非 null 时输出，空字符串与数字 0 仍会保留。原有属性的缺省值、构造函数和访问器签名不变。
 
 ```java
 private Set<Integer> parseUsedPorts(List<NetMapping> netMappingList, List<String> targetInterfaces)
@@ -813,6 +815,10 @@ DHCPStatic.EnabledType.NO = "no";
 | `check_relay_only` | `int` | 仅中继模式 |
 | `next_server` | `String` | 下一服务器 (PXE) |
 | `opt43/60/66/67/80/119/125/128/138` | `String` | DHCP 选项 |
+| `delay` | `Integer` | 3.5.8 新增，延时字段 |
+| `exclude_pool`、`phy_ifnames` | `String` | 3.5.8 新增，排除地址池和物理接口名称 |
+| `opt15`、`opt28`、`opt121` | `String` | 3.5.8 新增，DHCP 选项值 |
+| `opt_type15/28/43/60/66/67/80/119/121/125/128/138` | `Integer` | 3.5.8 新增，分别对应 12 个选项的类型 |
 
 ### 8.4 NetMapping (端口映射/DNAT 规则)
 
@@ -933,6 +939,8 @@ QosLimit.ProtocolType.ANY = "any";
 | `errmsg` | `String` | 错误信息 |
 | `updatetime` | `int` | 更新时间 |
 | `comment` | `String` | 备注 |
+| `bandmode` | `Integer` | 3.5.8 新增，以设备原值返回 |
+| `ccid`、`imei`、`isnr`、`isp`、`pcid`、`power`、`qnw` | `String` | 3.5.8 新增，保留字符串及空串；日志中避免记录设备标识 |
 
 ### 8.8 InterfaceStream (接口流量统计)
 
@@ -1094,50 +1102,15 @@ X509TrustManager trustManager = new X509TrustManager() {
 
 ## 12. 测试覆盖
 
-### 12.1 测试文件
+### 12.1 离线兼容性测试
 
-**路径**: `src/test/java/RouterTest.java` (462 行)
+`src/test/java/net/dabaiyun/ikuairouter/ResponseCompatibilityTest.java` 使用 JUnit 4.13.2，通过本地 RouterAgent 测试替身向 SDK 公共读取接口提供模拟响应。无需联网或路由器凭据。
 
-**测试框架**: JUnit 4.13.2
+测试覆盖 WAN 和 DHCP 全字段、旧版缺字段、显式 null、0 和空字符串、未来新增属性、嵌套状态、必需节点缺失与不合法的字段类型，并核对序列化结果。
 
-### 12.2 测试用例清单
+### 12.2 设备联调
 
-| 测试方法 | 测试内容 |
-|----------|----------|
-| `getInterfaceCheckListTest` | 接口线路检测列表查询 |
-| `getInterfaceStreamListTest` | 接口流量统计列表查询 |
-| `getInterfaceWanListTest` | WAN 接口列表查询 |
-| `isWanPortInUseMultiInterface` | 多接口端口占用检测 |
-| `findAvailableNetMappingWanPortMultiInterfaceTest` | 多接口可用端口查找 |
-| `wanPortInUseTest` | 单接口端口占用检测 |
-| `getSystemStatusTest` | 系统状态查询 |
-| `paramFindTest` | 条件查询参数测试 |
-| `portInUseTest` | 端口占用检测 |
-| `cookieStoreTest` | Cookie 会话复用测试 |
-| `qosLimitTest` | QoS 限速查询 |
-| `delTest` | DHCP 静态绑定删除 |
-| `findWanPortTest` | 可用 WAN 端口查找（含耗时统计） |
-| `getNextNIp` | IP 工具类 — 后 N 个 IP |
-| `getPreviousNIp` | IP 工具类 — 前 N 个 IP |
-| `findAvailableIp` | 可用 IP 查找（含耗时统计） |
-| `logintest` | 登录测试 |
-| `getDHCPStaticTest` | DHCP 静态绑定查询 |
-| `getLanHostInfo` | LAN 主机信息查询 |
-| `getSystemStatu` | 系统状态查询 |
-| `cookieTest` | Cookie 会话循环测试 |
-| `idTest` | 批量创建端口映射测试 |
-
-### 12.3 测试资源
-
-```
-src/test/file/
-├── EtherInfoRespone.json    # 以太网信息响应 Mock
-└── IfaceResponse.json       # 接口信息响应 Mock
-```
-
-### 12.4 注意事项
-
-测试代码中包含硬编码的路由器凭据（如 `"admin"/"Admin@123"`、`"BayMax"/"gs65stealth9se"`），这些仅用于开发测试环境，不应直接用于生产。
+本地遗留的 RouterTest 和设备样本由使用者单独管理，可能连接真实设备并修改规则。离线验证仅指定 ResponseCompatibilityTest。设备联调使用已授权的测试路由器和受限凭据，避免保存原始响应、设备标识或会话信息。
 
 ---
 
@@ -1149,11 +1122,9 @@ src/test/file/
 # 编译项目
 mvn compile
 
-# 运行测试（需要连接到实际路由器）
-mvn test
+mvn -Dtest=ResponseCompatibilityTest test
 
-# 打包为 JAR
-mvn package
+mvn -Dtest=ResponseCompatibilityTest package
 
 # 跳过测试打包
 mvn package -DskipTests
@@ -1171,7 +1142,7 @@ mvn install
 ### 13.3 预期构建产物
 
 ```
-target/IkuaiRouter-SDK-3.5.3T02.jar
+target/IkuaiRouter-SDK-3.5.8.jar
 ```
 
 ### 13.4 外部依赖
